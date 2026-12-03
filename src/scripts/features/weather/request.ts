@@ -59,13 +59,20 @@ export async function requestNewWeather(data: Weather, lastWeather?: LastWeather
         url.searchParams.set('query', q)
     }
 
-    const response = await fetch(url)
+    let json: SimpleWeather
 
-    if (response.status !== 200) {
-        throw new Error('Cannot get weather')
+    try {
+        const response = await fetch(url)
+
+        if (response.status !== 200) {
+            throw new Error('Cannot get weather')
+        }
+
+        json = await response?.json()
+    } catch (_error) {
+        console.warn(new Error('Cannot get weather'))
+        return undefined
     }
-
-    const json: SimpleWeather = await response?.json()
 
     let [sunset, sunrise] = [0, 0]
     const { temp, feels } = json.now
