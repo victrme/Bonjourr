@@ -39,6 +39,7 @@ export async function addLocalBackgrounds(filelist: FileList | File[], local: Lo
         const filesData: Record<string, LocalFileData> = {}
         const newfiles: File[] = []
         const newids: string[] = []
+        const newfiles: File[] = []
         let thumbnail: HTMLElement | undefined
 
         if (filelist.length === 0) {
@@ -51,12 +52,15 @@ export async function addLocalBackgrounds(filelist: FileList | File[], local: Lo
             const infosString = file.size.toString() + file.name + file.lastModified.toString()
             const hashString = hashcode(infosString).toString()
 
-            if (Object.keys(local.backgroundFiles).includes(hashString)) {
+            // Skip files already saved, and same file selected twice
+
+            if (local.backgroundFiles[hashString] || newids.includes(hashString)) {
                 continue
             }
 
             newfiles.push(file)
             newids.push(hashString)
+            newfiles.push(file)
 
             thumbnail = createThumbnail(hashString)
             thumbnailsContainer?.appendChild(thumbnail)
