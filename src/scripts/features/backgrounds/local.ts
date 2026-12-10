@@ -39,7 +39,6 @@ export async function addLocalBackgrounds(filelist: FileList | File[], local: Lo
         const filesData: Record<string, LocalFileData> = {}
         const newfiles: File[] = []
         const newids: string[] = []
-        const newfiles: File[] = []
         let thumbnail: HTMLElement | undefined
 
         if (filelist.length === 0) {
