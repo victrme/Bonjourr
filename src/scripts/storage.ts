@@ -238,8 +238,8 @@ async function localGet(keys?: string | string[]): Promise<Local> {
     switch (storage.type.get()) {
         case 'webext-sync':
         case 'webext-local': {
-            const data = await chrome.storage.local.get(keys) as unknown as Local
-            return data
+            const data = await chrome.storage.local.get(keys ?? null)
+            return verifyDataAsLocal(data as Partial<Local>)
         }
 
         default: {
@@ -467,7 +467,7 @@ function verifyDataAsSync(data: Partial<Sync> = {}): Sync {
 function verifyDataAsLocal(data: Partial<Local> = {}): Local {
     //@ts-ignore -> `x-icon-${string}` index signatures are incompatible.
     return {
-        ...LOCAL_DEFAULT,
+        ...structuredClone(LOCAL_DEFAULT),
         ...data,
     }
 }
