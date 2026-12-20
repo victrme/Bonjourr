@@ -212,7 +212,8 @@ async function localSet(value: Record<string, unknown>): Promise<void> {
     switch (storage.type.get()) {
         case 'webext-sync':
         case 'webext-local': {
-            return chrome.storage.local.set(value)
+            await chrome.storage.local.set(value)
+            return
         }
 
         default: {
