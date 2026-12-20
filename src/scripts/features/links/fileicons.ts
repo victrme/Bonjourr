@@ -34,7 +34,7 @@ async function convertIconFileToDataUri(file: File): Promise<string> {
 export async function storeIconFile(id: string, file: File): Promise<string> {
     const uri = await convertIconFileToDataUri(file)
 
-    storage.local.set({ [`x-icon-${id}`]: uri })
+    await storage.local.set({ [`x-icon-${id}`]: uri })
 
     return uri
 }

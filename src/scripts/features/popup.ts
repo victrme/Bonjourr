@@ -205,13 +205,13 @@ const REVIEW_URLS = {
     other: 'https://bonjourr.fr/help#%EF%B8%8F-reviews',
 }
 
-export function interfacePopup(init?: PopupInit, event?: PopupUpdate): void {
+export async function interfacePopup(init?: PopupInit, event?: PopupUpdate): Promise<void> {
     // // force popup for debugging
     // displayPopup('announce', true)
     // displayPopup('review', true)
 
     if (event?.announcements !== undefined) {
-        storage.sync.set({ announcements: event.announcements ? 'major' : 'off' })
+        await storage.sync.set({ announcements: event.announcements ? 'major' : 'off' })
         return
     }
 
@@ -321,8 +321,8 @@ function createPopupButton(href: string, text: string, title?: string): HTMLAnch
 
 //
 
-function removePopupTrigger(): void {
-    storage.sync.set({ review: -1 })
+async function removePopupTrigger(): Promise<void> {
+    await storage.sync.set({ review: -1 })
     localStorage.removeItem('reviewCounter')
     localStorage.removeItem('hasUpdated')
 }

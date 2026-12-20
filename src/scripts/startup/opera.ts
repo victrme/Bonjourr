@@ -18,9 +18,9 @@ export function operaExtensionExplainer(explained?: true): void {
     dialog.showModal()
     setTimeout(() => dialog.classList.add('shown'))
 
-    button?.addEventListener('click', () => {
-        storage.local.set({ operaExplained: true })
+    button?.addEventListener('click', async () => {
         document.body.classList.remove('loading')
         dialog.close()
+        await storage.local.set({ operaExplained: true })
     })
 }

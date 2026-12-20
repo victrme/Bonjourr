@@ -112,7 +112,7 @@ function changeGroup(event: Event): void {
         }
         button.classList.add('selected-group')
         data.linkgroups.selected = group
-        storage.sync.set(data)
+        await storage.sync.set(data)
         initblocks(data)
     }
 
@@ -179,7 +179,7 @@ export function addGroup(groups: { title: string; sync?: boolean }[], data: Sync
     return data
 }
 
-export function deleteGroup(group: string, data: Sync): Sync {
+export async function deleteGroup(group: string, data: Sync): Promise<Sync> {
     const { groups, pinned, synced, selected } = data.linkgroups
 
     const isBroken = groups.indexOf(group) === -1
@@ -208,7 +208,7 @@ export function deleteGroup(group: string, data: Sync): Sync {
         data.linkgroups.pinned = []
     }
 
-    storage.sync.clear()
+    await storage.sync.clear()
     initblocks(data)
     initGroups(data)
     return data
@@ -239,7 +239,7 @@ export async function togglePinGroup(group: string, action: 'pin' | 'unpin'): Pr
         data.linkgroups.selected = unpinned[0]
     }
 
-    storage.sync.set(data)
+    await storage.sync.set(data)
 
     initblocks(data)
     initGroups(data)

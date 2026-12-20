@@ -12,7 +12,7 @@ export async function hideElements(hide?: Hide, options?: { isEvent: true }): Pr
             ...hide,
         }
 
-        storage.sync.set({ hide: newhide })
+        await storage.sync.set({ hide: newhide })
     }
 
     for (const [key, val] of Object.entries(hide)) {

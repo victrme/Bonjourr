@@ -18,7 +18,7 @@ type UrlInfos = {
 let globalUrlValue = ''
 let backgroundUrlsEditor: PrismEditor
 
-export function urlsCacheControl(backgrounds: Backgrounds, local: Local, needNew?: boolean): void {
+export async function urlsCacheControl(backgrounds: Backgrounds, local: Local, needNew?: boolean): Promise<void> {
     const urls = lastUsedValidUrls(local.backgroundUrls)
 
     if (urls.length === 0) {
@@ -43,7 +43,7 @@ export function urlsCacheControl(backgrounds: Backgrounds, local: Local, needNew
 
         applyBackground(urlAsBackgroundMedia(url, metadata))
         local.backgroundUrls[url].lastUsed = now
-        storage.local.set(local)
+        await storage.local.set(local)
         return
     }
 
@@ -166,16 +166,16 @@ export function toggleUrlsButton(storage: string, value: string): void {
     }
 }
 
-export function applyUrls(backgrounds: Backgrounds): void {
+export async function applyUrls(backgrounds: Backgrounds): Promise<void> {
     const editorValue = backgroundUrlsEditor.value
     const backgroundUrls = buildBackgroundUrls(parseUrlList(editorValue), 'NONE')
 
     globalUrlValue = backgrounds.urls = editorValue
-    storage.local.set({ backgroundUrls })
-    storage.sync.set({ backgrounds })
+    await storage.local.set({ backgroundUrls })
+    await storage.sync.set({ backgrounds })
 
     toggleUrlsButton('osef', 'osef')
-    checkUrlInfos(backgroundUrls)
+    await checkUrlInfos(backgroundUrls)
 }
 
 export function parseUrlList(urls: string): string[] {
@@ -215,7 +215,7 @@ async function checkUrlInfos(backgroundUrls: Local['backgroundUrls']): Promise<v
         backgroundUrls[url] = item
 
         highlightUrlsEditorLine(url, item.state)
-        storage.local.set({ backgroundUrls: backgroundUrls })
+        await storage.local.set({ backgroundUrls: backgroundUrls })
     }
 }
 

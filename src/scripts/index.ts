@@ -57,7 +57,7 @@ async function startup(): Promise<void> {
         sync = filterData('update', sync)
 
         local.translations = undefined
-        storage.local.remove('translations')
+        await storage.local.remove('translations')
         local = { ...LOCAL_DEFAULT, ...local }
 
         // <!> do not move

@@ -442,28 +442,28 @@ export async function linksUpdate(update: LinksUpdate): Promise<void> {
         data = moveGroups(update.moveGroups, data)
     }
     if (update.moveToGroup) {
-        data = moveToGroup(update.moveToGroup, data)
+        data = await moveToGroup(update.moveToGroup, data)
     }
     if (update.moveToFolder) {
-        data = moveToFolder(update.moveToFolder, data)
+        data = await moveToFolder(update.moveToFolder, data)
     }
     if (update.concatFolders) {
-        data = concatFolders(update.concatFolders, data)
+        data = await concatFolders(update.concatFolders, data)
     }
     if (update.moveOutFolder) {
-        data = moveOutFolder(update.moveOutFolder, data)
+        data = await moveOutFolder(update.moveOutFolder, data)
     }
     if (update.updateLink) {
         data = updateLink(update.updateLink, data)
     }
     if (update.deleteLinks) {
-        data = deleteLinks(update.deleteLinks, data)
+        data = await deleteLinks(update.deleteLinks, data)
     }
     if (update.groupTitle) {
         data = changeGroupTitle(update.groupTitle, data)
     }
     if (update.deleteGroup !== undefined) {
-        data = deleteGroup(update.deleteGroup, data)
+        data = await deleteGroup(update.deleteGroup, data)
     }
     if (update.groups !== undefined) {
         data = toggleGroups(update.groups, data)
@@ -489,7 +489,7 @@ export async function linksUpdate(update: LinksUpdate): Promise<void> {
         return
     }
 
-    storage.sync.set(data)
+    await storage.sync.set(data)
 }
 
 function linkSubmission(args: SubmitLink | SubmitFolder, data: Sync): Sync {
@@ -651,7 +651,7 @@ function updateLink({ id, title, icon, url, file }: UpdateLink, data: Sync): Syn
     return data
 }
 
-function concatFolders({ target, source }: MoveToFolder, data: Sync): Sync {
+async function concatFolders({ target, source }: MoveToFolder, data: Sync): Promise<Sync> {
     const linktarget = data[target] as Link
     const linksource = data[source] as Link
 
@@ -677,12 +677,12 @@ function concatFolders({ target, source }: MoveToFolder, data: Sync): Sync {
     delete data[source]
     initblocks(data)
 
-    setTimeout(() => storage.sync.remove(source))
+    await storage.sync.remove(source)
 
     return data
 }
 
-function moveToFolder({ target, source }: MoveToFolder, data: Sync): Sync {
+async function moveToFolder({ target, source }: MoveToFolder, data: Sync): Promise<Sync> {
     const isSourceElem = typeof (data[source] as LinkElem)?.url === 'string'
     const isTargetFolder = (data[target] as LinkFolder)?.folder === true
 
@@ -690,14 +690,14 @@ function moveToFolder({ target, source }: MoveToFolder, data: Sync): Sync {
         const oldParent = String((data[source] as LinkElem).parent)
         ;(data[source] as LinkElem).parent = target
         ;(data[source] as LinkElem).order = Date.now()
-        data = removeEmptyFolders(data, [oldParent])
+        data = await removeEmptyFolders(data, [oldParent])
         initblocks(data)
     }
 
     return data
 }
 
-function moveOutFolder({ ids, group }: { ids: string[]; group: string }, data: Sync): Sync {
+async function moveOutFolder({ ids, group }: { ids: string[]; group: string }, data: Sync): Promise<Sync> {
     // Get the current links in the target group to determine the next order
     const linksInGroup = getLinksInGroup(data, group)
     const maxOrder = linksInGroup.length > 0 ? Math.max(...linksInGroup.map((link) => link.order)) : -1
@@ -710,13 +710,13 @@ function moveOutFolder({ ids, group }: { ids: string[]; group: string }, data: S
         ;(data[id] as Link).order = maxOrder + index + 1
     })
 
-    const correctdata = correctLinksOrder(removeEmptyFolders(data, oldParents))
+    const correctdata = correctLinksOrder(await removeEmptyFolders(data, oldParents))
     initblocks(correctdata)
     return correctdata
 }
 
 // Empty folders must not exist: deletes the ones that just lost their last link
-function removeEmptyFolders(data: Sync, folderIds: string[]): Sync {
+async function removeEmptyFolders(data: Sync, folderIds: string[]): Promise<Sync> {
     for (const folderId of new Set(folderIds)) {
         const folder = data[folderId]
 
@@ -732,7 +732,7 @@ function removeEmptyFolders(data: Sync, folderIds: string[]): Sync {
 
         delete data[folderId]
         animateLinksRemove([folderId])
-        storage.sync.clear() // sync.set only adds keys, so the deleted folder is dropped by rewriting everything
+        await storage.sync.clear() // sync.set only adds keys, so the deleted folder is dropped by rewriting everything
 
         // Folder is gone: leave its view so the next initblocks renders the tab
         if (openGroup) {
@@ -744,7 +744,7 @@ function removeEmptyFolders(data: Sync, folderIds: string[]): Sync {
     return data
 }
 
-function deleteLinks(ids: string[], data: Sync): Sync {
+async function deleteLinks(ids: string[], data: Sync): Promise<Sync> {
     const parents: string[] = []
 
     for (const id of ids) {
@@ -762,7 +762,7 @@ function deleteLinks(ids: string[], data: Sync): Sync {
 
         if (isElem(link)) {
             if (link.icon?.type === 'file') {
-                storage.local.remove(`x-icon-${id}`)
+                await storage.local.remove(`x-icon-${id}`)
             }
         }
 
@@ -771,8 +771,8 @@ function deleteLinks(ids: string[], data: Sync): Sync {
 
     const wasInFolder = document.querySelector('.link-group.in-folder') !== null
 
-    storage.sync.clear()
-    const correctdata = correctLinksOrder(removeEmptyFolders(data, parents))
+    await storage.sync.clear()
+    const correctdata = correctLinksOrder(await removeEmptyFolders(data, parents))
     animateLinksRemove(ids)
 
     if (wasInFolder && document.querySelector('.link-group.in-folder') === null) {
@@ -791,7 +791,7 @@ function moveLinks(ids: string[], data: Sync): Sync {
     return data
 }
 
-function moveToGroup({ ids, target }: MoveToGroup, data: Sync): Sync {
+async function moveToGroup({ ids, target }: MoveToGroup, data: Sync): Promise<Sync> {
     const oldParents = ids.map((id) => String((data[id] as Link).parent))
 
     for (const id of ids) {
@@ -799,7 +799,7 @@ function moveToGroup({ ids, target }: MoveToGroup, data: Sync): Sync {
         ;(data[id] as Link).order = Date.now()
     }
 
-    const correctdata = correctLinksOrder(removeEmptyFolders(data, oldParents))
+    const correctdata = correctLinksOrder(await removeEmptyFolders(data, oldParents))
 
     initblocks(correctdata)
     return correctdata
@@ -857,7 +857,7 @@ async function setLinkStyle(styles: { style?: string; titles?: boolean; backgrou
         domlinkblocks.classList.add(style)
 
         data.linkstyle = style
-        storage.sync.set({ linkstyle: style })
+        await storage.sync.set({ linkstyle: style })
 
         // remove from DOM to re-draw icons
         if (wasText) {
@@ -872,7 +872,7 @@ async function setLinkStyle(styles: { style?: string; titles?: boolean; backgrou
 
     if (typeof titles === 'boolean') {
         data.linktitles = titles
-        storage.sync.set({ linktitles: titles })
+        await storage.sync.set({ linktitles: titles })
 
         document.getElementById('b_showtitles')?.classList?.toggle('on', titles)
         domlinkblocks.classList.toggle('titles', titles)
@@ -880,7 +880,7 @@ async function setLinkStyle(styles: { style?: string; titles?: boolean; backgrou
 
     if (typeof backgrounds === 'boolean') {
         data.linkbackgrounds = backgrounds
-        storage.sync.set({ linkbackgrounds: backgrounds })
+        await storage.sync.set({ linkbackgrounds: backgrounds })
 
         document.getElementById('b_showbackgrounds')?.classList?.toggle('on', backgrounds)
         domlinkblocks.classList.toggle('backgrounds', backgrounds)

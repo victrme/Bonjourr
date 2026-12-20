@@ -71,7 +71,7 @@ export function pageControl(val: { width?: number; gap?: number }, isEvent?: tru
 }
 
 let currentThemeMode: string
-export function darkmode(value: 'auto' | 'system' | 'enable' | 'disable', isEvent?: boolean): void {
+export async function darkmode(value: 'auto' | 'system' | 'enable' | 'disable', isEvent?: boolean): Promise<void> {
     const mediaQuery = globalThis.matchMedia('(prefers-color-scheme: dark)')
     const settings = document.querySelector<HTMLElement>('aside')
     let theme = 'light'
@@ -101,7 +101,7 @@ export function darkmode(value: 'auto' | 'system' | 'enable' | 'disable', isEven
     document.documentElement.dataset.theme = theme
 
     if (isEvent) {
-        storage.sync.set({ dark: value })
+        await storage.sync.set({ dark: value })
         settings?.classList.add('change-theme')
 
         setTimeout(() => {

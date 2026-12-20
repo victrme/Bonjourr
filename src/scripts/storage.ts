@@ -22,14 +22,14 @@ interface Storage {
     sync: {
         get: (key?: string | string[]) => Promise<Sync>
         set: (val: Partial<Sync>) => Promise<void>
-        remove: (key: string) => void
+        remove: (key: string) => Promise<void>
         clear: () => Promise<void>
     }
     local: {
         get: (key?: keyof Local | (keyof Local)[]) => Promise<Local>
-        set: (val: Partial<Local>) => void
-        remove: (key: keyof Local) => void
-        clear: () => void
+        set: (val: Partial<Local>) => Promise<void>
+        remove: (key: keyof Local) => Promise<void>
+        clear: () => Promise<void>
     }
     type: {
         get: () => StorageType
@@ -120,13 +120,12 @@ async function syncGet(key?: string | string[]): Promise<Sync> {
     }
 }
 
-async function syncSet(keyval: Record<string, unknown>, fn = () => {}): Promise<void> {
+async function syncSet(keyval: Record<string, unknown>): Promise<void> {
     // console.log('sync set', JSON.stringify(keyval))
 
     switch (storage.type.get()) {
         case 'webext-sync': {
-            chrome.storage.sync.set(keyval, fn)
-            return
+            return chrome.storage.sync.set(keyval)
         }
 
         case 'webext-local': {
@@ -136,8 +135,7 @@ async function syncSet(keyval: Record<string, unknown>, fn = () => {}): Promise<
                 ...keyval,
             }
 
-            chrome.storage.local.set({ syncStorage: data }, fn)
-            return
+            return chrome.storage.local.set({ syncStorage: data })
         }
 
         case 'localstorage': {
@@ -163,8 +161,7 @@ async function syncSet(keyval: Record<string, unknown>, fn = () => {}): Promise<
 async function syncRemove(key: string): Promise<void> {
     switch (storage.type.get()) {
         case 'webext-sync': {
-            chrome.storage.sync.remove(key)
-            return
+            return chrome.storage.sync.remove(key)
         }
 
         case 'webext-local': {
@@ -173,7 +170,7 @@ async function syncRemove(key: string): Promise<void> {
             if (syncStorage) {
                 delete syncStorage[key]
                 await chrome.storage.local.remove('syncStorage')
-                chrome.storage.local.set({ syncStorage })
+                return chrome.storage.local.set({ syncStorage })
             }
 
             return
@@ -191,13 +188,11 @@ async function syncRemove(key: string): Promise<void> {
 async function syncClear(): Promise<void> {
     switch (storage.type.get()) {
         case 'webext-sync': {
-            await chrome.storage.sync.clear()
-            return
+            return await chrome.storage.sync.clear()
         }
 
         case 'webext-local': {
-            await chrome.storage.local.remove('syncStorage')
-            return
+            return await chrome.storage.local.remove('syncStorage')
         }
 
         case 'localstorage': {
@@ -211,14 +206,13 @@ async function syncClear(): Promise<void> {
 
 //	Local data
 
-function localSet(value: Record<string, unknown>): void {
+async function localSet(value: Record<string, unknown>): Promise<void> {
     // console.log('local set', JSON.stringify(value))
 
     switch (storage.type.get()) {
         case 'webext-sync':
         case 'webext-local': {
-            chrome.storage.local.set(value)
-            return
+            return chrome.storage.local.set(value)
         }
 
         default: {
@@ -299,8 +293,7 @@ function localRemove(key: string): Promise<void> {
 async function localClear(): Promise<void> {
     switch (storage.type.get()) {
         case 'webext-sync': {
-            chrome.storage.local.clear()
-            return
+            return chrome.storage.local.clear()
         }
 
         case 'webext-local': {

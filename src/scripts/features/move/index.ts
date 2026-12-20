@@ -92,28 +92,28 @@ export async function updateMoveElement(event: UpdateMove): Promise<void> {
     }
 
     if (event.grid) {
-        gridChange(data.move, event.grid)
+        await gridChange(data.move, event.grid)
     }
     if (event.span) {
-        toggleGridSpans(data.move, event.span)
+        await toggleGridSpans(data.move, event.span)
     }
     if (event.layout) {
-        layoutChange(data, event.layout)
+        await layoutChange(data, event.layout)
     }
     if (event.reset) {
-        layoutReset(data)
+        await layoutReset(data)
     }
     if (event.widget) {
-        toggleWidget(data, event.widget)
+        await toggleWidget(data, event.widget)
     }
     if (event.select) {
         elementSelection(data.move, event.select)
     }
     if (event.box !== undefined) {
-        alignChange(data.move, event.box, 'box')
+        await alignChange(data.move, event.box, 'box')
     }
     if (event.text !== undefined) {
-        alignChange(data.move, event.text, 'text')
+        await alignChange(data.move, event.text, 'text')
     }
     if (event.toggle !== undefined) {
         toggleMoveStatus(data, event.toggle)
@@ -123,7 +123,7 @@ export async function updateMoveElement(event: UpdateMove): Promise<void> {
     }
 }
 
-function gridChange(move: Move, gridpos: { x?: string; y?: string }): void {
+async function gridChange(move: Move, gridpos: { x?: string; y?: string }): Promise<void> {
     if (!widget) {
         return
     }
@@ -188,13 +188,13 @@ function gridChange(move: Move, gridpos: { x?: string; y?: string }): void {
     // step 5: profit ??????????????
     layout.grid = grid
     move.layouts[move.selection] = layout
-    storage.sync.set({ move: move })
+    await storage.sync.set({ move: move })
 
     setGridAreas(grid)
     gridButtons(widget)
 }
 
-function alignChange(move: Move, value: string, type: 'box' | 'text'): void {
+async function alignChange(move: Move, value: string, type: 'box' | 'text'): Promise<void> {
     if (!widget) {
         return
     }
@@ -211,13 +211,13 @@ function alignChange(move: Move, value: string, type: 'box' | 'text'): void {
 
     layout.items[widget] = align
     move.layouts[move.selection] = layout
-    storage.sync.set({ move: move })
+    await storage.sync.set({ move: move })
 
     alignButtons(align)
     setAlign(widget, align)
 }
 
-function layoutChange(data: Sync, column: string): void {
+async function layoutChange(data: Sync, column: string): Promise<void> {
     if (column === data.move.selection) {
         return
     }
@@ -243,7 +243,7 @@ function layoutChange(data: Sync, column: string): void {
     ]
 
     const newdata = updateWidgetsStorage(list, data)
-    storage.sync.set(newdata)
+    await storage.sync.set(newdata)
 
     const interfaceTransition = transitioner()
 
@@ -281,7 +281,7 @@ function layoutChange(data: Sync, column: string): void {
     interfaceTransition.transition(200)
 }
 
-function layoutReset(data: Sync): void {
+async function layoutReset(data: Sync): Promise<void> {
     const enabledWidgets = getWidgetsStorage(data)
     let grid = ''
 
@@ -298,7 +298,7 @@ function layoutReset(data: Sync): void {
         items: {} as MoveLayout['items'],
     }
 
-    storage.sync.set(data)
+    await storage.sync.set(data)
 
     removeSelection()
     setGridAreas(grid)
@@ -358,7 +358,7 @@ function toggleMoveStatus(data: Sync, force?: boolean): void {
     removeSelection()
 }
 
-function toggleGridSpans(move: Move, dir: 'col' | 'row'): void {
+async function toggleGridSpans(move: Move, dir: 'col' | 'row'): Promise<void> {
     if (!widget) {
         return
     }
@@ -371,7 +371,7 @@ function toggleGridSpans(move: Move, dir: 'col' | 'row'): void {
         grid: gridWithSpan,
     }
 
-    storage.sync.set({ move: move })
+    await storage.sync.set({ move: move })
 
     setGridAreas(gridWithSpan)
     gridButtons(widget)

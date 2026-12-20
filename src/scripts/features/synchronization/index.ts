@@ -45,7 +45,7 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
                 const id = local.gistId ?? ''
                 const token = local.gistToken ?? ''
                 const update = await retrieveGist(token, id)
-                storage.sync.set(update)
+                await storage.sync.set(update)
                 fadeOut()
             } catch (err) {
                 gistsyncform.warn(err as string)
@@ -57,7 +57,7 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
 
             try {
                 const update = await receiveFromURL(local.distantUrl)
-                storage.sync.set(update)
+                await storage.sync.set(update)
                 fadeOut()
             } catch (err) {
                 urlsyncform.warn(err as string)
@@ -76,7 +76,7 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
                 gistsyncform.accept()
 
                 local.gistId = id
-                storage.local.set({ gistId: id })
+                await storage.local.set({ gistId: id })
                 toggleSyncSettingsOption(local)
             } catch (error) {
                 gistsyncform.warn(error as string)
@@ -87,8 +87,8 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
     if (update.gistToken === '') {
         local.gistToken = ''
         local.gistId = ''
-        storage.local.remove('gistToken')
-        storage.local.remove('gistId')
+        await storage.local.remove('gistToken')
+        await storage.local.remove('gistId')
         gistsyncform.accept()
         toggleSyncSettingsOption(local)
         return
@@ -96,7 +96,7 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
 
     if (update.url === '') {
         local.distantUrl = ''
-        storage.local.remove('distantUrl')
+        await storage.local.remove('distantUrl')
         toggleSyncSettingsOption(local)
         return
     }
@@ -108,8 +108,8 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
             local.gistToken = update.gistToken
             local.gistId = await findGistId(local.gistToken)
 
-            storage.local.set({ gistId: local.gistId })
-            storage.local.set({ gistToken: local.gistToken })
+            await storage.local.set({ gistId: local.gistId })
+            await storage.local.set({ gistToken: local.gistToken })
 
             gistsyncform.accept()
             toggleSyncSettingsOption(local)
@@ -126,7 +126,7 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
             urlsyncform.accept('i_urlsync', update.url)
 
             local.distantUrl = update.url
-            storage.local.set({ distantUrl: update.url })
+            await storage.local.set({ distantUrl: update.url })
             toggleSyncSettingsOption(local)
         } catch (error) {
             urlsyncform.warn(error as string)
@@ -135,7 +135,7 @@ async function updateSyncOption(update: SyncUpdate): Promise<void> {
 
     if (isSyncType(update.type)) {
         local.syncType = update.type
-        storage.local.set({ syncType: local.syncType })
+        await storage.local.set({ syncType: local.syncType })
         storage.type.change(update.type === 'browser' ? 'sync' : 'local', data)
 
         toggleSyncSettingsOption(local)

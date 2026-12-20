@@ -144,10 +144,12 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
 
     if (isBackgroundType(update.type)) {
         data.backgrounds.type = update.type
-        storage.sync.set({ backgrounds: data.backgrounds })
+        await storage.sync.set({ backgrounds: data.backgrounds })
+
         createProviderSelect(data.backgrounds)
         handleBackgroundOptions(data.backgrounds)
         backgroundsInit(data, local)
+
         return
     }
 
@@ -171,7 +173,7 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
             }
         }
 
-        storage.sync.set({ backgrounds: data.backgrounds })
+        await storage.sync.set({ backgrounds: data.backgrounds })
         handleBackgroundOptions(data.backgrounds)
     }
 
@@ -182,7 +184,7 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
                 break
             }
             case 'urls': {
-                urlsCacheControl(data.backgrounds, local, true)
+                await urlsCacheControl(data.backgrounds, local, true)
                 break
             }
             case 'images':
@@ -202,7 +204,7 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
     }
 
     if (update.urlsapply) {
-        applyUrls(data.backgrounds)
+        await applyUrls(data.backgrounds)
     }
 
     if (update.files) {
@@ -211,7 +213,7 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
 
     if (update.mute !== undefined) {
         data.backgrounds.mute = update.mute
-        storage.sync.set({ backgrounds: data.backgrounds })
+        await storage.sync.set({ backgrounds: data.backgrounds })
     }
 
     // Textures
@@ -237,7 +239,8 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
 
     if (isBackgroundTexture(update.texture)) {
         data.backgrounds.texture.type = update.texture
-        storage.sync.set({ backgrounds: data.backgrounds })
+        await storage.sync.set({ backgrounds: data.backgrounds })
+
         handleBackgroundOptions(data.backgrounds)
         applyTexture(data.backgrounds.texture)
     }
@@ -265,7 +268,8 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
 
     if (update.provider) {
         data.backgrounds[data.backgrounds.type] = update.provider
-        storage.sync.set({ backgrounds: data.backgrounds })
+        await storage.sync.set({ backgrounds: data.backgrounds })
+
         handleBackgroundOptions(data.backgrounds)
 
         const isNotEmpty = local.backgroundCollections[update.provider]?.length > 0
@@ -294,12 +298,12 @@ export async function backgroundUpdate(update: BackgroundUpdate): Promise<void> 
 
         local.backgroundCollections[collectionName] = []
         data.backgrounds.queries[collectionName] = query
-        storage.sync.set({ backgrounds: data.backgrounds })
+        await storage.sync.set({ backgrounds: data.backgrounds })
 
         // 2. Handle empty query
 
         if (query === '') {
-            storage.local.set({ backgroundCollections: local.backgroundCollections })
+            await storage.local.set({ backgroundCollections: local.backgroundCollections })
 
             formBackgroundUserColl.accept('')
             formBackgroundUserSearch.accept('')
@@ -335,13 +339,13 @@ export async function filtersUpdate({ blur, bright, fadein, texture }: Partial<B
         data.backgrounds.texture = texture
     }
 
-    storage.sync.set({ backgrounds: data.backgrounds })
+    await storage.sync.set({ backgrounds: data.backgrounds })
 }
 
 async function solidUpdate(value: string): Promise<void> {
     const data = await storage.sync.get('backgrounds')
     data.backgrounds.color = value
-    storage.sync.set({ backgrounds: data.backgrounds })
+    await storage.sync.set({ backgrounds: data.backgrounds })
 }
 
 function previewFadein(ms: number): void {
@@ -393,7 +397,7 @@ async function backgroundCacheControl(backgrounds: Backgrounds, local: Local, ne
             const isImage = backgrounds.type === 'images'
 
             newlocal.backgroundLastChange = userDate().toString()
-            storage.local.set(newlocal)
+            await storage.local.set(newlocal)
 
             list = isImage ? newcoll.images() : newcoll.videos()
 
@@ -434,7 +438,8 @@ async function backgroundCacheControl(backgrounds: Backgrounds, local: Local, ne
         if (backgrounds.type === 'videos') {
             backgrounds.pausedVideo = list[0] as BackgroundVideo
         }
-        storage.sync.set({ backgrounds })
+
+        await storage.sync.set({ backgrounds })
     }
 
     if (list.length > 1) {
@@ -444,7 +449,7 @@ async function backgroundCacheControl(backgrounds: Backgrounds, local: Local, ne
 
         newlocal = setCollection(backgrounds, local).fromList(list)
         newlocal.backgroundLastChange = userDate().toString()
-        storage.local.set(newlocal)
+        await storage.local.set(newlocal)
     }
 
     // 3. Apply image and get a new set of images if needed
@@ -462,7 +467,7 @@ async function backgroundCacheControl(backgrounds: Backgrounds, local: Local, ne
             preloadBackground(newlist[0])
             preloadBackground(newlist[1])
 
-            storage.local.set({ backgroundCollections: newlocal.backgroundCollections })
+            await storage.local.set({ backgroundCollections: newlocal.backgroundCollections })
         }
     }
 }
@@ -774,6 +779,12 @@ function preloadBackground(media: Background | undefined, res?: BackgroundSize):
                 resolve(true)
             })
 
+            img.addEventListener('error', () => {
+                localStorage.removeItem('backgroundPreloading')
+                img.remove()
+                resolve(false)
+            })
+
             img.src = src
         })
     }
@@ -786,6 +797,12 @@ function preloadBackground(media: Background | undefined, res?: BackgroundSize):
                 localStorage.removeItem('backgroundPreloading')
                 video.remove()
                 resolve(true)
+            })
+
+            video.addEventListener('error', () => {
+                localStorage.removeItem('backgroundPreloading')
+                video.remove()
+                resolve(false)
             })
 
             // Wait the for applied video to continue buffering
@@ -977,7 +994,11 @@ async function blurResolutionControl(sync: Sync, local: Local): Promise<void> {
 
     preloadBackground(current, 'small')
 
-    preloadBackground(current, 'full')?.then(() => {
+    preloadBackground(current, 'full')?.then((ok) => {
+        if (!ok) {
+            return
+        }
+
         applyBackground(current, 'full', 'fast')
         preloadBackground(next, 'full')
     })

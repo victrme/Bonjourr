@@ -101,14 +101,14 @@ async function clockUpdate(update: ClockUpdate): Promise<void> {
 
     if (isDateFormat(update.dateformat)) {
         data.dateformat = update.dateformat
-        storage.sync.set({ dateformat: update.dateformat })
+        await storage.sync.set({ dateformat: update.dateformat })
 
         toggleSettingsDropdown('custom_date', update.dateformat === 'custom')
     }
 
     if (update.customdate !== undefined) {
         data.customdate = update.customdate
-        storage.sync.set({ customdate: update.customdate })
+        await storage.sync.set({ customdate: update.customdate })
     }
 
     if (update.greeting !== undefined) {
@@ -120,19 +120,19 @@ async function clockUpdate(update: ClockUpdate): Promise<void> {
             custom: data.greetingscustom,
         })
 
-        storage.sync.set({ greeting: data.greeting })
+        await storage.sync.set({ greeting: data.greeting })
     }
 
     if (update.greetingsize !== undefined) {
         greetingSize(update.greetingsize)
-        storage.sync.set({ greetingsize: update.greetingsize })
+        await storage.sync.set({ greetingsize: update.greetingsize })
     }
 
     if (update.greetingsmode !== undefined) {
         const mode = update.greetingsmode as 'auto' | 'custom'
 
         data.greetingsmode = mode
-        storage.sync.set({ greetingsmode: mode })
+        await storage.sync.set({ greetingsmode: mode })
 
         toggleSettingsDropdown('greetingscustom_options', mode === 'custom')
         displayGreetings({ mode, name: data.greeting, custom: data.greetingscustom })
@@ -145,7 +145,7 @@ async function clockUpdate(update: ClockUpdate): Promise<void> {
         }
 
         data.greetingscustom = newCustoms
-        storage.sync.set({ greetingscustom: newCustoms })
+        await storage.sync.set({ greetingscustom: newCustoms })
 
         displayGreetings({
             mode: data.greetingsmode,
@@ -176,7 +176,7 @@ async function clockUpdate(update: ClockUpdate): Promise<void> {
             eventDebounce({ analogstyle })
         }
         if (update?.[option] === 'shade') {
-            storage.sync.set({ analogstyle })
+            await storage.sync.set({ analogstyle })
         }
 
         return
@@ -216,7 +216,7 @@ async function clockUpdate(update: ClockUpdate): Promise<void> {
         worldclocks: update.worldclocks ?? data.clock.worldclocks,
     }
 
-    storage.sync.set({
+    await storage.sync.set({
         clock: data.clock,
         worldclocks: data.worldclocks,
         analogstyle: analogstyle,

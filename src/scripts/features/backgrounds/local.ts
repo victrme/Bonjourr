@@ -39,7 +39,6 @@ export async function addLocalBackgrounds(filelist: FileList | File[], local: Lo
         const filesData: Record<string, LocalFileData> = {}
         const newfiles: File[] = []
         const newids: string[] = []
-        let thumbnail: HTMLElement | undefined
 
         if (filelist.length === 0) {
             return
@@ -57,11 +56,10 @@ export async function addLocalBackgrounds(filelist: FileList | File[], local: Lo
                 continue
             }
 
-            newfiles.push(file)
             newids.push(hashString)
             newfiles.push(file)
 
-            thumbnail = createThumbnail(hashString)
+            const thumbnail = createThumbnail(hashString)
             thumbnailsContainer?.appendChild(thumbnail)
             thumbnailSelectionObserver?.observe(thumbnail, { attributes: true })
         }
@@ -148,7 +146,7 @@ export async function addLocalBackgrounds(filelist: FileList | File[], local: Lo
             await saveFileToCache(id, filesData[id])
             addThumbnailImage(id, local, filesData[id])
 
-            storage.local.set({ backgroundFiles: local.backgroundFiles })
+            await storage.local.set({ backgroundFiles: local.backgroundFiles })
         }
 
         // 3. Apply background
@@ -160,7 +158,7 @@ export async function addLocalBackgrounds(filelist: FileList | File[], local: Lo
             applyBackground(media)
             unselectAll()
 
-            thumbnail?.classList.add('selected')
+            document.getElementById(id)?.classList.add('selected')
         }
 
         // 4. Allow same file to be uploaded
@@ -207,8 +205,8 @@ async function removeLocalBackgrounds(): Promise<void> {
 
         handleFilesSettingsOptions(local)
 
-        storage.local.remove('backgroundFiles')
-        storage.local.set({ backgroundFiles: local.backgroundFiles })
+        await storage.local.remove('backgroundFiles')
+        await storage.local.set({ backgroundFiles: local.backgroundFiles })
     } catch (err) {
         console.info(err)
         return
@@ -288,7 +286,7 @@ async function updateFileOptions(option: LocalFileOption, value: string): Promis
     }
 
     local.backgroundFiles[selection] = file
-    storage.local.set({ backgroundFiles: local.backgroundFiles })
+    await storage.local.set({ backgroundFiles: local.backgroundFiles })
 }
 
 //	Settings options
@@ -609,7 +607,7 @@ async function handleThumbnailClick(this: HTMLButtonElement, mouseEvent: MouseEv
         document.getElementById(id)?.classList?.add('selected')
 
         local.backgroundFiles[id].lastUsed = new Date().toString()
-        storage.local.set({ backgroundFiles: local.backgroundFiles })
+        await storage.local.set({ backgroundFiles: local.backgroundFiles })
 
         handleFilesSettingsOptions(local)
         applyBackground(image)
@@ -777,7 +775,7 @@ export async function localFilesCacheControl(backgrounds: Backgrounds, local: Lo
 
         applyBackground(await mediaFromFiles(id, local))
         local.backgroundFiles[id].lastUsed = new Date().toString()
-        storage.local.set(local)
+        await storage.local.set(local)
     } else {
         applyBackground(await mediaFromFiles(ids[0], local))
     }
@@ -866,7 +864,7 @@ async function sanitizeMetadatas(local: Local): Promise<Local> {
     const newKeys = Object.keys(newMetadataList)
 
     if (oldKeys.length !== newKeys.length) {
-        storage.local.set({ backgroundFiles: newMetadataList })
+        await storage.local.set({ backgroundFiles: newMetadataList })
     }
 
     local.backgroundFiles = newMetadataList

@@ -26,7 +26,7 @@ export async function weatherCacheControl(data: Weather, lastWeather?: LastWeath
         const newWeather = await requestNewWeather(data, lastWeather)
 
         if (newWeather) {
-            storage.local.set({ lastWeather: newWeather })
+            await storage.local.set({ lastWeather: newWeather })
             displayWeather(data, newWeather)
             return
         }
@@ -127,8 +127,8 @@ async function firstStartWeather(data: Weather): Promise<void> {
     if (currentWeather) {
         data.city = currentWeather.approximation?.city ?? tradThis('City')
 
-        storage.sync.set({ weather: data })
-        storage.local.set({ lastWeather: currentWeather })
+        await storage.sync.set({ weather: data })
+        await storage.local.set({ lastWeather: currentWeather })
 
         displayWeather(data, currentWeather)
         setTimeout(() => handleGeolOption(data), 400)

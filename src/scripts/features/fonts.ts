@@ -67,12 +67,11 @@ export function customFont(init?: Font, event?: CustomFontUpdate): void {
 
     if (init) {
         try {
-            const font = migrateToNewFormat(init)
-            displayFont(font)
+            displayFont(init)
             displayInterface('fonts')
 
             onSettingsLoad(() => {
-                initFontSettings(font)
+                initFontSettings(init)
             })
         } catch (_) {
             // ...
@@ -367,27 +366,4 @@ function getRequiredSubset(lang: string = getLang()): string {
     }
 
     return subset
-}
-
-// 1.19 migration function
-function migrateToNewFormat(font: Font): Font {
-    if (font?.weightlist) {
-        return font
-    }
-
-    if (font.availWeights) {
-        font.weightlist = font.availWeights
-    }
-
-    font.system = systemFontChecker(font.family)
-
-    font.availWeights = undefined
-    font.url = undefined
-
-    storage.local.remove('fontface')
-    storage.local.remove('fonts')
-    storage.sync.remove('font')
-    setTimeout(() => storage.sync.set({ font }))
-
-    return font
 }

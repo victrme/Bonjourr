@@ -116,7 +116,7 @@ async function updateSupportersOption(update: SupportersUpdate): Promise<void> {
         data.supporters.closedMonth = new Date().getMonth() + 1
     }
 
-    storage.sync.set({ supporters: data.supporters })
+    await storage.sync.set({ supporters: data.supporters })
 }
 
 function setNotifStrings(): void {

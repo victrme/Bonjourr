@@ -17,7 +17,7 @@ import {
 import type { Widgets } from '../../../types/shared.ts'
 import type { Sync } from '../../../types/sync.ts'
 
-export function toggleWidget(data: Sync, widget: [Widgets, boolean]): void {
+export async function toggleWidget(data: Sync, widget: [Widgets, boolean]): Promise<void> {
     if (!widget) {
         return
     }
@@ -31,7 +31,7 @@ export function toggleWidget(data: Sync, widget: [Widgets, boolean]): void {
 
     data.move.layouts[selection] = { items: layout.items, grid: grid }
     const newdata = updateWidgetsStorage([widget], data)
-    storage.sync.set(newdata)
+    await storage.sync.set(newdata)
 
     interfaceTransition.first(() => {
         toggleWidgetInSettings([[id, on]])

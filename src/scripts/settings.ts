@@ -1,9 +1,12 @@
+import { backgroundUpdate, initBackgroundOptions, toggleMuteStatus } from './features/backgrounds/index.ts'
 import { darkmode, favicon, pageControl, tabTitle, textShadow } from './features/others.ts'
 import { initSupportersSettingsNotif, supportersNotifications } from './features/supporters.ts'
 import { customFont, fontIsAvailableInSubset, systemfont } from './features/fonts.ts'
-import { backgroundUpdate, initBackgroundOptions, toggleMuteStatus } from './features/backgrounds/index.ts'
 import { buildBackgroundUrls, parseUrlList } from './features/backgrounds/urls.ts'
 import { changeGroupTitle, initGroups } from './features/links/groups.ts'
+import { openSettingsButtonEvent } from './features/contextmenu.ts'
+import { pomodoro, setModeGlider } from './features/pomodoro.ts'
+import { togglePomodoroFocus } from './features/pomodoro.ts'
 import { synchronization } from './features/synchronization/index.ts'
 import { interfacePopup } from './features/popup.ts'
 import { moveElements } from './features/move/index.ts'
@@ -15,13 +18,10 @@ import { weather } from './features/weather/index.ts'
 import { quotes } from './features/quotes.ts'
 import { notes } from './features/notes.ts'
 import { clock } from './features/clock/index.ts'
-import { pomodoro, setModeGlider } from './features/pomodoro.ts'
-import { togglePomodoroFocus } from './features/pomodoro.ts'
-import { openSettingsButtonEvent } from './features/contextmenu.ts'
 
 import { colorInput, fadeOut, inputThrottle, turnRefreshButton, webkitRangeTrackColor } from './shared/dom.ts'
-import { BROWSER, IS_MOBILE, PLATFORM, SYNC_DEFAULT } from './defaults.ts'
 import { toggleTraduction, tradThis, traduction, translateAriaLabels } from './utils/translations.ts'
+import { BROWSER, IS_MOBILE, PLATFORM, SYNC_DEFAULT } from './defaults.ts'
 import { settingsNotifications } from './utils/notifications.ts'
 import { getPermissions } from './utils/permissions.ts'
 import { opacityFromHex } from './shared/generic.ts'
@@ -1262,8 +1262,8 @@ function localiseSiteLinks(): void {
 async function switchLangs(nextLang: Langs): Promise<void> {
     await toggleTraduction(nextLang)
 
-    storage.sync.set({ lang: nextLang })
-    storage.local.remove('quotesCache')
+    await storage.sync.set({ lang: nextLang })
+    await storage.local.remove('quotesCache')
 
     document.documentElement.setAttribute('lang', nextLang)
 
@@ -1290,11 +1290,11 @@ async function switchLangs(nextLang: Langs): Promise<void> {
     setModeGlider()
 }
 
-function showall(val: boolean, event: boolean): void {
+async function showall(val: boolean, event: boolean): Promise<void> {
     document.getElementById('settings')?.classList.toggle('all', val)
 
     if (event) {
-        storage.sync.set({ showall: val })
+        await storage.sync.set({ showall: val })
     }
 }
 
@@ -1543,14 +1543,14 @@ async function importSettings(imported: Partial<Sync>): Promise<void> {
 
         data = filterData('import', data, imported)
 
-        storage.sync.clear()
-        storage.sync.set(data)
+        await storage.sync.clear()
+        await storage.sync.set(data)
 
         if (imported?.backgrounds?.type === 'urls') {
             const urls = parseUrlList(imported.backgrounds.urls ?? '')
 
             if (urls.length > 0) {
-                storage.local.set({ backgroundUrls: buildBackgroundUrls(urls) })
+                await storage.local.set({ backgroundUrls: buildBackgroundUrls(urls) })
             }
         }
 
@@ -1560,10 +1560,10 @@ async function importSettings(imported: Partial<Sync>): Promise<void> {
     }
 }
 
-function resetSettings(action: 'yes' | 'no' | 'first'): void {
+async function resetSettings(action: 'yes' | 'no' | 'first'): Promise<void> {
     if (action === 'yes') {
-        storage.clearall().then(fadeOut)
-        return
+        await storage.clearall()
+        return fadeOut()
     }
 
     document.getElementById('reset-first')?.classList.toggle('shown', action === 'no')

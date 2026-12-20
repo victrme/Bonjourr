@@ -20,6 +20,6 @@ export function debounce<F extends AnyFunction>(callback: F, waitFor: number): D
     return debounced
 }
 
-export const eventDebounce = debounce((value: Record<string, unknown>) => {
-    storage.sync.set(value)
+export const eventDebounce = debounce(async (value: Record<string, unknown>) => {
+    await storage.sync.set(value)
 }, 400)

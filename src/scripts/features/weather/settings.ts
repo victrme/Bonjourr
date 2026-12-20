@@ -77,11 +77,11 @@ export async function weatherUpdate(update: WeatherUpdate): Promise<void> {
         return
     }
 
-    storage.sync.set({ weather })
+    await storage.sync.set({ weather })
     onSettingsLoad(() => handleGeolOption(weather))
 
     if (lastWeather) {
-        storage.local.set({ lastWeather })
+        await storage.local.set({ lastWeather })
         displayWeather(weather, lastWeather)
     }
 }
@@ -123,8 +123,8 @@ async function updateManualLocation(weather: Weather, lastWeather?: LastWeather)
         weather.city = city ?? 'Paris'
         locationForm.accept('i_city', weather.city)
 
-        storage.sync.set({ weather })
-        storage.local.set({ lastWeather: newWeather })
+        await storage.sync.set({ weather })
+        await storage.local.set({ lastWeather: newWeather })
 
         displayWeather(weather, newWeather)
     }
@@ -148,7 +148,7 @@ async function updateGeolocation(geol: string, weather: Weather, lastWeather?: L
 
     weather.geolocation = geol
     handleGeolOption(weather)
-    storage.sync.set({ weather })
+    await storage.sync.set({ weather })
 
     if (geol === 'off') {
         geolForm.accept()
@@ -158,7 +158,7 @@ async function updateGeolocation(geol: string, weather: Weather, lastWeather?: L
     const newWeather = (await requestNewWeather(weather, lastWeather)) ?? lastWeather
 
     if (newWeather) {
-        storage.local.set({ lastWeather: newWeather })
+        await storage.local.set({ lastWeather: newWeather })
         displayWeather(weather, newWeather)
     }
 

@@ -56,14 +56,14 @@ export async function quotes(init?: QuotesInit, update?: QuotesUpdate): Promise<
         if (noCache) {
             list = await tryFetchQuotes(lang, quotes.type, quotes.url)
             quote = list[0]
-            storage.local.set({ quotesCache: list })
+            await storage.local.set({ quotesCache: list })
         }
     }
 
     if (needsNewQuote) {
         quotes.last = userDate().getTime()
-        quote = controlCacheList(list, lang, quotes.type, quotes.url)
-        storage.sync.set({ quotes })
+        quote = await controlCacheList(list, lang, quotes.type, quotes.url)
+        await storage.sync.set({ quotes })
     }
 
     insertToDom(quote)
@@ -86,7 +86,7 @@ async function updateQuotes({ author, frequency, type, userlist, url, refresh }:
     }
 
     if (userlist) {
-        data.quotes.userlist = handleUserListChange(userlist)
+        data.quotes.userlist = await handleUserListChange(userlist)
     }
 
     let updateData = false
@@ -98,7 +98,7 @@ async function updateQuotes({ author, frequency, type, userlist, url, refresh }:
 
     if (refresh) {
         data.quotes.last = userDate().getTime()
-        refreshQuotes(data, local?.quotesCache)
+        await refreshQuotes(data, local?.quotesCache)
     }
 
     if (isEvery(frequency)) {
@@ -114,7 +114,7 @@ async function updateQuotes({ author, frequency, type, userlist, url, refresh }:
         updateQuotesData(data)
     }
 
-    storage.sync.set({ quotes: data.quotes })
+    await storage.sync.set({ quotes: data.quotes })
 }
 
 async function updateQuotesData(data: Sync): Promise<void> {
@@ -139,7 +139,7 @@ async function updateQuotesData(data: Sync): Promise<void> {
             form.warn(tradThis('Fetch failed, please check console for more information'))
         }
 
-        storage.local.set({ quotesCache: list })
+        await storage.local.set({ quotesCache: list })
     }
 
     if (list.length > 0) {
@@ -150,7 +150,7 @@ async function updateQuotesData(data: Sync): Promise<void> {
     document.getElementById('quotes_url')?.classList.toggle('shown', data.quotes.type === 'url')
 }
 
-function handleUserListChange(input: string): string | undefined {
+async function handleUserListChange(input: string): Promise<string | undefined> {
     let array: Quote[] = []
 
     if (input.length === 0) {
@@ -171,20 +171,20 @@ function handleUserListChange(input: string): string | undefined {
         })
 
         document.getElementById('i_qtlist')?.blur()
-        storage.local.set({ userQuoteSelection: 0 })
+        await storage.local.set({ userQuoteSelection: 0 })
     }
 
     return input
 }
 
-function refreshQuotes(sync: Sync, quoteslist: Local['quotesCache'] = []): void {
+async function refreshQuotes(sync: Sync, quoteslist: Local['quotesCache'] = []): Promise<void> {
     const { lang, quotes } = sync
     const { type, url, userlist } = quotes
 
     const hasUserQuotes = type === 'user' && userlist
     const list = hasUserQuotes ? csvUserInputToQuotes(userlist) : quoteslist
 
-    insertToDom(controlCacheList(list, lang, type, url))
+    insertToDom(await controlCacheList(list, lang, type, url))
 }
 
 // ─── API & STORAGE
@@ -246,22 +246,20 @@ async function tryFetchQuotes(lang: string, type: Quotes['type'], url: string | 
     return []
 }
 
-function controlCacheList(list: Quote[], lang: string, type: Quotes['type'], url: Quotes['url']): Quote {
+async function controlCacheList(list: Quote[], lang: string, type: Quotes['type'], url: Quotes['url']): Promise<Quote> {
     if (type === 'user') {
         const randIndex = Math.round(Math.random() * (list.length - 1))
-        storage.local.set({ userQuoteSelection: randIndex })
+        await storage.local.set({ userQuoteSelection: randIndex })
         return list[randIndex]
     }
 
     if (list.length > 1) {
         list.shift()
-        storage.local.set({ quotesCache: list })
+        await storage.local.set({ quotesCache: list })
         return list[0] ?? { author: '', content: '' }
     }
 
-    tryFetchQuotes(lang, type, url).then((list) => {
-        storage.local.set({ quotesCache: list })
-    })
+    tryFetchQuotes(lang, type, url).then((list) => storage.local.set({ quotesCache: list }))
 
     return list[0]
 }
