@@ -22,7 +22,7 @@ const dropzones: Record<DropType, Dropzones> = {
     mini: new Map(),
 }
 
-let [dx, dy, cox, coy, lastIndex] = [0, 0, 0, 0, 0, 0]
+let [dx, dy, cox, coy, lastIndex] = [0, 0, 0, 0, 0]
 let lastdropAreas: DropArea[] = ['']
 let draggedGroup = ''
 let draggedId = ''
@@ -158,8 +158,8 @@ export function startDrag(event: PointerEvent): void {
             }
         }
 
-        container.style.setProperty('--drag-width', `${Math.floor(rect?.width ?? 0)}px`)
-        container.style.setProperty('--drag-height', `${Math.floor(rect?.height ?? 0)}px`)
+        container.style.setProperty('--drag-width', `${Math.floor(rect.width)}px`)
+        container.style.setProperty('--drag-height', `${Math.floor(rect.height)}px`)
         container.classList.add('in-drag', 'dragging')
     }
 
@@ -221,7 +221,7 @@ function moveDrag(event: TouchEvent | PointerEvent): void {
     dx = x - cox
     dy = y - coy
 
-    const [curr, id, type] = isDraggingOver({ x, y }) ?? ['', '']
+    const [curr, id, type] = isDraggingOver({ x, y }) ?? ['', '', 'link']
     const last = lastdropAreas[lastdropAreas.length - 1]
     const secondlast = lastdropAreas[lastdropAreas.length - 2]
     const staysOutsideCenter = curr === last && curr !== 'center'
@@ -463,7 +463,7 @@ function isDraggingOver({ x, y }: { x: number; y: number }): [DropArea, string, 
             // Detect 20% right edge of dropzones ( right + corner )
             const rl = zone.x + zone.w * 0.8
             const rr = zone.x + zone.w
-            const rt = zone.y + 0
+            const rt = zone.y
             const rb = zone.y + zone.h
             const isInRightEdge = x > rl && x < rr && y > rt && y < rb
 

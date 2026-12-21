@@ -135,7 +135,7 @@ export async function quickLinks(init?: LinksInit, event?: LinksUpdate): Promise
         await initBookmarkSync(sync)
     }
 
-    initGroups(sync, !!init)
+    initGroups(sync, true)
     initRows(sync.linksrow, sync.linkstyle)
     initblocks(sync, local)
 }
@@ -144,6 +144,7 @@ export async function quickLinks(init?: LinksInit, event?: LinksUpdate): Promise
 
 export function initblocks(sync: Sync, local?: Local): true {
     const allLinks = Object.values(sync).filter((val) => isLink(val)) as Link[]
+    const linksInFolders = allLinks.filter((link) => !link.folder && typeof link.parent === 'string')
     const { pinned, synced, selected } = sync.linkgroups
     const activeGroups: LinkGroups = []
 
@@ -183,7 +184,6 @@ export function initblocks(sync: Sync, local?: Local): true {
 
     for (const group of activeGroups) {
         const linkgroup = group.div ?? getHTMLTemplate<HTMLDivElement>('link-group-template', '.link-group')
-        const linksInFolders = allLinks.filter((link) => !link.folder && typeof link.parent === 'string')
         const linklist = linkgroup.querySelector<HTMLUListElement>('ul')
         const linktitle = linkgroup.querySelector<HTMLButtonElement>('button')
         const fragment = document.createDocumentFragment()
@@ -202,7 +202,7 @@ export function initblocks(sync: Sync, local?: Local): true {
 
             if (li) {
                 li.removeAttribute('style')
-                linklist?.appendChild(li)
+                linklist.appendChild(li)
                 continue
             }
 
@@ -264,7 +264,7 @@ function createFolder(link: LinkFolder, folderChildren: Link[], style: Sync['lin
     const imgs = li.querySelectorAll('img')
     const span = li.querySelector('span')
 
-    if (!(li && imgs && span)) {
+    if (!(li && span)) {
         throw new Error('Template not found')
     }
 
@@ -325,7 +325,7 @@ function createIcons(local: Local): void {
     }
 
     setTimeout(() => {
-        // naturalWidth is needed here because complete doesn't tell the whole story
+        // naturalWidth is needed here because "complete" doesn't tell the whole story
         // it only says if it's finished loading or not, even an error code will say "complete"
         const incomplete = initIconList.filter(
             ([img]) => !img.complete || img.naturalWidth === 0,
@@ -387,7 +387,7 @@ function selectAll(event: MouseEvent): void {
     clearTimeout(selectallTimer)
 
     const selectAllActive = domlinkblocks.className.includes('select-all')
-    const primaryButton = !event.button || event.button === 0
+    const primaryButton = event.button === 0
     const pointerUpOrClick = event.type.includes('pointerup') || event.type.includes('click')
     const li = getLiFromEvent(event)
 
@@ -555,7 +555,7 @@ function addLinkFolder(ids: string[], title?: string, group?: string): LinkFolde
     const idsOnInterface = blocks.map((block) => block.id)
     const order = idsOnInterface.indexOf(ids[0])
 
-    for (let i = 0; i < ids.length; i++) {
+    for (let i = ids.length - 1; i >= 0; i--) {
         const dom = document.getElementById(ids[i])
         const isFolder = dom?.classList.contains('link-folder')
 
@@ -861,7 +861,7 @@ async function setLinkStyle(styles: { style?: string; titles?: boolean; backgrou
 
         // remove from DOM to re-draw icons
         if (wasText) {
-            for (const el of document.querySelectorAll('#link-list li') ?? []) {
+            for (const el of document.querySelectorAll('#link-list li')) {
                 el.remove()
             }
         }
@@ -893,7 +893,7 @@ function setRadius(radius: string | number): void {
 
 function setRows(row: string): void {
     const style = [...domlinkblocks.classList].filter(isLinkStyle)[0] ?? 'large'
-    const val = Number.parseInt(row ?? '6')
+    const val = Number.parseInt(row)
     initRows(val, style)
     eventDebounce({ linksrow: row })
 }
@@ -934,7 +934,6 @@ function correctLinksOrder(data: Sync): Sync {
 
         for (const [i, link] of linksInFolder.entries()) {
             link.order = i
-            data[link._id]
         }
     }
 
@@ -943,7 +942,6 @@ function correctLinksOrder(data: Sync): Sync {
 
         for (const [i, link] of linksInGroup.entries()) {
             link.order = i
-            data[link._id]
         }
     }
 

@@ -8,7 +8,7 @@ import { storage } from '../../storage.ts'
 import type { LinkFolder } from '../../../types/shared.ts'
 import type { Sync } from '../../../types/sync.ts'
 
-const domlinkblocks = document.getElementById('linkblocks') as HTMLUListElement
+const domlinkblocks = document.getElementById('linkblocks') as HTMLDivElement
 
 queueMicrotask(() => {
     document.addEventListener('close-folder', closeFolder)
@@ -19,18 +19,22 @@ export async function folderClick(event: MouseEvent | KeyboardEvent, li?: HTMLLI
         li = getLiFromEvent(event)
     }
 
+    let middleClick = false
     let rightClick = false
     let ctrlClick = false
-    let middleClick = false
 
     if (event instanceof MouseEvent) {
+        middleClick = event.button === 1
         rightClick = event.button === 2
         ctrlClick = event.button === 0 && (event.ctrlKey || event.metaKey)
-        middleClick = event.button === 1
-    } else if (event instanceof KeyboardEvent) {
+    }
+
+    if (event instanceof KeyboardEvent) {
         if (event.key === 'Enter' || event.key === ' ' || event.altKey) {
             event.preventDefault() // prevent scrolling when pressing Space
-        } else return
+        } else {
+            return
+        }
     }
 
     const inFolder = li?.classList.contains('link-folder')

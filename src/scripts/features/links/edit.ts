@@ -159,7 +159,7 @@ export async function populateDialogWithEditLink(
     }
 
     if (!selectall) {
-        for (const node of document.querySelectorAll('.link-title.selected, .link.selected') ?? []) {
+        for (const node of document.querySelectorAll('.link-title.selected, .link.selected')) {
             node.classList.remove('selected')
         }
         ;(target.title ? linktitle : linkelem)?.classList.add('selected')
@@ -308,7 +308,7 @@ function setSubmitOnEnter(theButton: string): void {
 
 function toggleIconType(iconType: Event | string): void {
     if (iconType instanceof Event) { // figures out the needed icon type if it's from event change
-        const target = iconType.target as HTMLInputElement
+        const target = iconType.target as HTMLSelectElement
         iconType = target.value
     }
 
@@ -340,7 +340,7 @@ function submitChanges(event: SubmitEvent): void {
     const { container, target, group, folder, selected, selectall } = editStates
 
     if (change === 'edit-apply') {
-        applyLinkChanges('button')
+        applyLinkChanges()
     }
 
     if (change === 'edit-icon') {
@@ -415,10 +415,9 @@ function submitChanges(event: SubmitEvent): void {
     setTimeout(closeContextMenu)
 }
 
-function applyLinkChanges(_origin: 'inputs' | 'button'): void {
+function applyLinkChanges(): void {
     const id = editStates.selected[0]
     const li = document.querySelector<HTMLLIElement>(`#${id}`)
-    const _inputs = document.querySelectorAll<HTMLInputElement>('#editlink input')
 
     if (editStates.target.addgroup) {
         quickLinks(undefined, { addGroups: [{ title: domtitle.value }] })
@@ -474,7 +473,6 @@ function applyLinkChanges(_origin: 'inputs' | 'button'): void {
 
     if (isLinkIconType(domicontype.value)) {
         iconType = domicontype.value
-        iconValue = undefined
 
         if (iconType === 'url') {
             iconValue = iconUrl
@@ -482,11 +480,6 @@ function applyLinkChanges(_origin: 'inputs' | 'button'): void {
 
         if (iconType === 'file' && iconFile) {
             iconValue = iconFile.name
-        }
-
-        if (iconType === 'file' && !iconFile) {
-            iconType = 'file'
-            iconValue = undefined
         }
     }
 

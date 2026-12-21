@@ -13,7 +13,7 @@ const domlinkblocks = document.getElementById('linkblocks') as HTMLDivElement
 
 export function initGroups(data: Sync, init?: true): void {
     if (!init) {
-        for (const node of document.querySelectorAll('#link-mini button') ?? []) {
+        for (const node of document.querySelectorAll('#link-mini button')) {
             node.remove()
         }
     }
@@ -21,12 +21,17 @@ export function initGroups(data: Sync, init?: true): void {
     createGroups(data.linkgroups)
 
     // navigating through groups with scroll wheel
+    const linkMini = document.querySelector('#link-mini')
+    linkMini?.removeEventListener('wheel', onWheelGroup)
+
     if (data.advanced.mouseWheelOnGroups) {
-        document.querySelector('#link-mini')?.addEventListener('wheel', (event) => {
-            changeGroup(event)
-            event.preventDefault()
-        }, { passive: false })
+        linkMini?.addEventListener('wheel', onWheelGroup, { passive: false })
     }
+}
+
+function onWheelGroup(event: Event): void {
+    changeGroup(event)
+    event.preventDefault()
 }
 
 function createGroups(linkgroups: LinkGroups): void {
@@ -93,7 +98,7 @@ function changeGroup(event: Event): void {
 
     const transition = transitioner()
 
-    if (!!domlinkblocks.dataset.folderid || button.classList.contains('selected-group')) {
+    if (document.querySelector('.link-group.in-folder') || button.classList.contains('selected-group')) {
         return
     }
 
@@ -107,12 +112,14 @@ function changeGroup(event: Event): void {
         const data = await storage.sync.get()
         const group = button.dataset.group ?? data.linkgroups.groups[0]
 
-        for (const div of buttons ?? []) {
+        for (const div of buttons) {
             div.classList.remove('selected-group')
         }
+
         button.classList.add('selected-group')
         data.linkgroups.selected = group
         await storage.sync.set(data)
+
         initblocks(data)
     }
 
@@ -136,6 +143,10 @@ export function toggleGroups(on: boolean, data: Sync): Sync {
 
 export function changeGroupTitle(title: { old: string; new: string }, data: Sync): Sync {
     const index = data.linkgroups.groups.indexOf(title.old)
+
+    if (index === -1) {
+        return data
+    }
 
     for (const link of getLinksInGroup(data, title.old)) {
         data[link._id] = {

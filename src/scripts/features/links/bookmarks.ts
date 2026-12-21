@@ -35,7 +35,7 @@ let browserBookmarkFolders: BookmarksFolder[] = []
 export async function linksImport(): Promise<void> {
     const data = await storage.sync.get()
 
-    for (const node of document.querySelectorAll('#bookmarks-container > *') ?? []) {
+    for (const node of document.querySelectorAll('#bookmarks-container > *')) {
         node.remove()
     }
 
@@ -381,7 +381,7 @@ function bookmarkTreeToFolderList(treenode: Treenode, data: Sync): BookmarksFold
         }
     }
 
-    const linksUrLs = bundleLinks(data).map((link) => isLink(link) && (link as LinkElem).url)
+    const linksUrLs = bundleLinks(data).filter(isLink).map((link) => (link as LinkElem).url)
     const folders: Record<string, BookmarksFolder> = {}
 
     createMapFromTree(treenode)

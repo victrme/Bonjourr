@@ -5,11 +5,7 @@ import { tradThis } from '../../utils/translations.ts'
 import type { Link, LinkElem, LinkIconType } from '../../../types/shared.ts'
 import type { Sync } from '../../../types/sync.ts'
 
-export function getDefaultIcon(url: string, refresh?: number): string {
-    if (refresh) {
-        return `${API_DOMAIN}/favicon/blob/${url}?r=${refresh}`
-    }
-
+export function getDefaultIcon(url: string): string {
     return `${API_DOMAIN}/favicon/blob/${url}`
 }
 
@@ -37,8 +33,9 @@ export function getTitleFromEvent(event: Event): HTMLElement | undefined {
 }
 
 export function createTitle(link: Link): string {
-    const isInline = document.getElementById('linkblocks')?.classList.contains('inline')
-    const isText = document.getElementById('linkblocks')?.classList.contains('text')
+    const domlinkblocks = document.getElementById('linkblocks')
+    const isInline = domlinkblocks?.classList.contains('inline')
+    const isText = domlinkblocks?.classList.contains('text')
 
     if (!(isInline || isText) || link?.title !== '') {
         return stringMaxSize(link.title ?? '', 64)
@@ -72,7 +69,7 @@ export function getLinksInGroup(data: Sync, group?: string): Link[] {
     const links: Link[] = []
 
     for (const value of Object.values(data)) {
-        if (isLink(value) && (value?.parent ?? 0) === groupName) {
+        if (isLink(value) && (value.parent ?? '') === groupName) {
             links.push(value)
         }
     }
@@ -103,7 +100,7 @@ export function isLink(link: unknown): link is Link {
 }
 
 export function isElem(link: unknown): link is LinkElem {
-    return (link as Link)?.folder !== true
+    return isLink(link) && (link as Link).folder !== true
 }
 
 export function isLinkIconType(type: string): type is LinkIconType {
