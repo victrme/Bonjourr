@@ -23,16 +23,20 @@ export function favicon(val?: string, isEvent?: true): void {
         return
     }
 
+    let icon = val
+
     if (isEvent) {
-        const isEmojiOrShape = val?.match(/[\p{Emoji}\u25A0-\u25FF]/gu) && !val?.match(/[0-9a-z]/g)
-        eventDebounce({ favicon: isEmojiOrShape ? val : '' })
+        // \u25A0-\u27BF: geometric shapes, miscellaneous symbols and dingbats
+        const isEmojiOrShape = val?.match(/[\p{Emoji}\u25A0-\u27BF]/gu) && !val?.match(/[0-9a-z]/g)
+        icon = isEmojiOrShape ? val : ''
+        eventDebounce({ favicon: icon })
         document.getElementById('head-favicon')?.remove()
     }
 
     if (BROWSER === 'firefox') {
-        setTimeout(() => createFavicon(val), 0)
+        setTimeout(() => createFavicon(icon), 0)
     } else {
-        createFavicon(val)
+        createFavicon(icon)
     }
 }
 
