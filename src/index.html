@@ -772,7 +772,38 @@
         </main>
 
         <div id="credit-container">
-            <div id="credit"></div>
+            <div id="credit">
+                <button
+                    id="b_interface-background-url"
+                    class="hidden"
+                    type="button"
+                    title="Add to URL collection"
+                    aria-label="Add to URL collection"
+                >
+                    <svg class="star-icon" aria-hidden="true">
+                        <use href="src/assets/labels/sprites.svg#icon-star"></use>
+                    </svg>
+                </button>
+                <span id="credit-url-confirm" class="hidden">
+                    <span class="trn">Are you sure to delete?</span>
+                    <button
+                        id="b_interface-background-url-confirm-yes"
+                        class="trn"
+                        type="button"
+                        title="Yes"
+                    >
+                        Yes
+                    </button>
+                    <button
+                        id="b_interface-background-url-confirm-no"
+                        class="trn"
+                        type="button"
+                        title="No"
+                    >
+                        No
+                    </button>
+                </span>
+            </div>
         </div>
 
         <div id="show-settings" data-hide="settingsicon">

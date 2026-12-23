@@ -1,6 +1,6 @@
 import { applyUrls, getUrlsAsCollection, initUrlsEditor, urlsCacheControl } from './urls.ts'
 import { handleBackgroundActions, initBackgroundActionsEvents } from '../contextmenu.ts'
-import { toggleCredits, updateCredits } from './credits.ts'
+import { initUrlCollectionButton, toggleCredits, updateCredits } from './credits.ts'
 import { TEXTURE_RANGES } from './textures.ts'
 import { PROVIDERS } from './providers.ts'
 import {
@@ -81,6 +81,7 @@ export function backgroundsInit(sync: Sync, local: Local, init?: true): void {
         pauseButton?.classList.toggle('paused', isPaused)
 
         initBackgroundActionsEvents()
+        initUrlCollectionButton()
 
         document.addEventListener('visibilitychange', pauseVideoOnVisibilityChange)
     }
@@ -727,6 +728,7 @@ function createVideoItem(src: string, media: BackgroundVideo, duration: number):
     }
 
     backgroundsWrapper?.classList.remove('hidden')
+    updateCredits(media)
 
     return container
 }

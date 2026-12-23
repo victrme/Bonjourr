@@ -29,6 +29,12 @@
         </g>
     </symbol>
 
+    <symbol id="icon-star" viewBox="0 0 24 24">
+        <path
+            d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96L12 2.5z"
+        />
+    </symbol>
+
     <symbol id="icon-close" viewBox="0 0 24 24">
         <path
             fill="none"

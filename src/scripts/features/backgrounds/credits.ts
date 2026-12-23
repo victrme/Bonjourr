@@ -1,7 +1,55 @@
+import { getBackgroundUrl, isUrlInCollection, toggleBackgroundUrl } from './urls.ts'
 import { tradThis } from '../../utils/translations.ts'
+import { onclickdown } from 'clickdown/mod'
+import { storage } from '../../storage.ts'
 
 import type { Backgrounds } from '../../../types/sync.ts'
 import type { Background } from '../../../types/shared.ts'
+
+let currentBackground: Background | undefined
+let urlButtonUpdateId = 0
+let urlCollectionEventsInitialized = false
+
+export function initUrlCollectionButton(): void {
+    if (!urlCollectionEventsInitialized) {
+        urlCollectionEventsInitialized = true
+        document.addEventListener('urlscollectionchange', () => {
+            void updateUrlCollectionButton(currentBackground)
+        })
+    }
+
+    const button = document.getElementById('b_interface-background-url')
+    const confirmYes = document.getElementById('b_interface-background-url-confirm-yes')
+    const confirmNo = document.getElementById('b_interface-background-url-confirm-no')
+
+    if (button && !button.dataset.urlCollectionInitialized) {
+        button.dataset.urlCollectionInitialized = 'true'
+        onclickdown(button, () => {
+            if (button.classList.contains('in-collection')) {
+                void handleInCollectionClick(button)
+                return
+            }
+
+            hideUrlCollectionConfirmation()
+            void toggleCurrentUrlCollection()
+        })
+    }
+
+    if (confirmYes && !confirmYes.dataset.urlCollectionInitialized) {
+        confirmYes.dataset.urlCollectionInitialized = 'true'
+        onclickdown(confirmYes, () => {
+            hideUrlCollectionConfirmation()
+            void toggleCurrentUrlCollection()
+        })
+    }
+
+    if (confirmNo && !confirmNo.dataset.urlCollectionInitialized) {
+        confirmNo.dataset.urlCollectionInitialized = 'true'
+        onclickdown(confirmNo, () => {
+            hideUrlCollectionConfirmation()
+        })
+    }
+}
 
 export function toggleCredits(backgrounds: Backgrounds): void {
     const domcontainer = document.getElementById('credit-container')
@@ -14,11 +62,18 @@ export function toggleCredits(backgrounds: Backgrounds): void {
             return
         }
 
-        case 'urls':
+        case 'urls': {
+            domcontainer?.classList.add('shown')
+            domcredit?.classList.remove('hidden')
+            domsave?.classList.add('hidden')
+            break
+        }
+
         case 'files': {
             domcontainer?.classList.add('shown')
             domcredit?.classList.add('hidden')
             domsave?.classList.add('hidden')
+            hideUrlCollectionButton()
             break
         }
 
@@ -38,23 +93,33 @@ export function toggleCredits(backgrounds: Backgrounds): void {
 }
 
 export function updateCredits(image?: Background): void {
+    currentBackground = image
+    initUrlCollectionButton()
+    void updateUrlCollectionButton(image)
+
     const domcontainer = document.getElementById('credit-container')
     const domcredit = document.getElementById('credit')
     const domsave = document.getElementById('download-background')
+    const urlButton = document.getElementById('b_interface-background-url')
+    const urlConfirm = document.getElementById('credit-url-confirm')
 
-    if (!(domcontainer && domcredit && image?.page && image?.username)) {
+    if (!(domcontainer && domcredit)) {
+        return
+    }
+
+    if (!image?.page || !image?.username) {
+        domcredit.textContent = ''
+        appendUrlCollectionControls(domcredit, urlButton, urlConfirm)
         return
     }
 
     if (image?.format === 'video') {
-        if (image.username) {
-            const dompage = document.createElement('a')
-            dompage.textContent = tradThis(`Video by ${image.username}`)
-            dompage.href = image.page
-            domcredit.textContent = ''
-            domcredit.append(dompage)
-        }
-
+        const dompage = document.createElement('a')
+        dompage.textContent = tradThis(`Video by ${image.username}`)
+        dompage.href = image.page
+        domcredit.textContent = ''
+        domcredit.append(dompage)
+        appendUrlCollectionControls(domcredit, urlButton, urlConfirm)
         return
     }
 
@@ -115,8 +180,113 @@ export function updateCredits(image?: Background): void {
 
     domcredit.textContent = ''
     domcredit.append(domexif, domlocation, domspacer, domartist, domrest)
+    appendUrlCollectionControls(domcredit, urlButton, urlConfirm)
 
     if (image.download && domsave) {
         domsave.dataset.downloadUrl = image.download
+    }
+}
+
+function appendUrlCollectionControls(
+    domcredit: HTMLElement,
+    button: HTMLElement | null,
+    confirm: HTMLElement | null,
+): void {
+    if (button) {
+        domcredit.append(button)
+    }
+
+    if (confirm) {
+        domcredit.append(confirm)
+    }
+}
+
+export async function updateUrlCollectionButton(background?: Background): Promise<void> {
+    const button = document.querySelector<HTMLButtonElement>('#b_interface-background-url')
+    const updateId = ++urlButtonUpdateId
+    const url = getBackgroundUrl(background)
+
+    hideUrlCollectionConfirmation()
+
+    if (!button) {
+        return
+    }
+
+    if (!url) {
+        hideUrlCollectionButton()
+        return
+    }
+
+    button.dataset.url = url
+
+    const sync = await storage.sync.get('backgrounds')
+
+    if (updateId !== urlButtonUpdateId) {
+        return
+    }
+
+    const isInCollection = isUrlInCollection(sync.backgrounds, url)
+    const label = tradThis(isInCollection ? 'Remove from URL collection' : 'Add to URL collection')
+
+    button.classList.remove('hidden')
+    button.classList.toggle('in-collection', isInCollection)
+    button.title = label
+    button.setAttribute('aria-label', label)
+}
+
+function hideUrlCollectionButton(): void {
+    const button = document.querySelector<HTMLButtonElement>('#b_interface-background-url')
+
+    urlButtonUpdateId++
+    hideUrlCollectionConfirmation()
+    button?.classList.add('hidden')
+    button?.classList.remove('in-collection')
+    button?.removeAttribute('data-url')
+}
+
+async function handleInCollectionClick(button: HTMLElement): Promise<void> {
+    const sync = await storage.sync.get('backgrounds')
+
+    if (!button.classList.contains('in-collection')) {
+        return
+    }
+
+    if (sync.backgrounds.type === 'urls') {
+        showUrlCollectionConfirmation()
+        return
+    }
+
+    hideUrlCollectionConfirmation()
+    await toggleCurrentUrlCollection()
+}
+
+function showUrlCollectionConfirmation(): void {
+    document.getElementById('credit-url-confirm')?.classList.remove('hidden')
+}
+
+function hideUrlCollectionConfirmation(): void {
+    document.getElementById('credit-url-confirm')?.classList.add('hidden')
+}
+
+async function toggleCurrentUrlCollection(): Promise<void> {
+    const button = document.querySelector<HTMLButtonElement>('#b_interface-background-url')
+
+    if (!button || button.hasAttribute('disabled')) {
+        return
+    }
+
+    const background = currentBackground
+
+    if (!background || !getBackgroundUrl(background)) {
+        return
+    }
+
+    button.setAttribute('disabled', '')
+
+    try {
+        await toggleBackgroundUrl(background)
+    } finally {
+        button.removeAttribute('disabled')
+        await updateUrlCollectionButton(currentBackground)
     }
 }

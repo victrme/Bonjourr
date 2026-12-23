@@ -16,7 +16,7 @@ type UrlInfos = {
 }
 
 let globalUrlValue = ''
-let backgroundUrlsEditor: PrismEditor
+let backgroundUrlsEditor: PrismEditor | undefined
 
 export function urlsCacheControl(backgrounds: Backgrounds, local: Local, needNew?: boolean): void {
     const urls = lastUsedValidUrls(local.backgroundUrls)
@@ -145,6 +145,10 @@ export async function initUrlsEditor(backgrounds: Backgrounds, local: Local): Pr
 }
 
 function highlightUrlsEditorLine(url: string, state: BackgroundUrlState): void {
+    if (!backgroundUrlsEditor) {
+        return
+    }
+
     const lines = backgroundUrlsEditor.wrapper.querySelectorAll('.pce-line')
     const line = lines.values().find((l) => l.textContent === `${url}\n`)
     const noContent = !line?.textContent?.replace('\n', '')
@@ -167,7 +171,7 @@ export function toggleUrlsButton(storage: string, value: string): void {
 }
 
 export function applyUrls(backgrounds: Backgrounds): void {
-    const editorValue = backgroundUrlsEditor.value
+    const editorValue = backgroundUrlsEditor?.value ?? ''
     const backgroundUrls = buildBackgroundUrls(parseUrlList(editorValue), 'NONE')
 
     globalUrlValue = backgrounds.urls = editorValue
@@ -176,6 +180,86 @@ export function applyUrls(backgrounds: Backgrounds): void {
 
     toggleUrlsButton('osef', 'osef')
     checkUrlInfos(backgroundUrls)
+    document.dispatchEvent(new Event('urlscollectionchange'))
+}
+
+export function getBackgroundUrl(background?: Background): string {
+    if (!background || background.file) {
+        return ''
+    }
+
+    const url = background.urls?.full?.trim() ?? ''
+    return url.startsWith('http') ? url : ''
+}
+
+export function isUrlInCollection(backgrounds: Backgrounds, url: string): boolean {
+    return parseUrlList(backgrounds.urls ?? '').includes(url)
+}
+
+export async function toggleBackgroundUrl(background: Background): Promise<boolean | undefined> {
+    const url = getBackgroundUrl(background)
+
+    if (!url) {
+        return
+    }
+
+    const sync = await storage.sync.get('backgrounds')
+    const local = await storage.local.get()
+    const backgrounds = sync.backgrounds
+    const urls = parseUrlList(backgrounds.urls ?? '')
+    const isAdded = urls.includes(url)
+
+    if (local.backgroundUrls === undefined) {
+        local.backgroundUrls = {}
+    }
+
+    if (isAdded) {
+        delete local.backgroundUrls[url]
+    } else {
+        local.backgroundUrls[url] = {
+            lastUsed: new Date().toString(),
+            format: background.format,
+            state: 'OK',
+            ...(background.format === 'video' ? { duration: background.duration } : {}),
+        }
+    }
+
+    backgrounds.urls = (isAdded ? urls.filter((item) => item !== url) : [...urls, url]).join('\n')
+
+    await storage.sync.set({ backgrounds })
+    storage.local.set({ backgroundUrls: local.backgroundUrls })
+
+    updateUrlsEditor(backgrounds.urls, local)
+    document.dispatchEvent(
+        new CustomEvent('updateSettingsBeforeInit', {
+            detail: {
+                key: 'backgrounds',
+                value: backgrounds,
+            },
+        }),
+    )
+    document.dispatchEvent(new Event('urlscollectionchange'))
+
+    if (isAdded && backgrounds.type === 'urls') {
+        urlsCacheControl(backgrounds, local, true)
+    }
+
+    return !isAdded
+}
+
+function updateUrlsEditor(urls: string, local: Local): void {
+    globalUrlValue = urls
+
+    if (!backgroundUrlsEditor) {
+        return
+    }
+
+    backgroundUrlsEditor.setOptions({ value: urls })
+    toggleUrlsButton(globalUrlValue, urls)
+
+    for (const [url, { state }] of Object.entries(local.backgroundUrls)) {
+        highlightUrlsEditorLine(url, state)
+    }
 }
 
 export function parseUrlList(urls: string): string[] {

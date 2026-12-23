@@ -35,6 +35,7 @@
 }
 
 #credit {
+    position: relative;
     text-align: left;
     font-size: 13px;
     line-height: 18px;
@@ -53,4 +54,84 @@
 .exif {
     opacity: 0;
     transition: opacity 0.4s;
+}
+
+#b_interface-background-url {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: -3px;
+    width: 16px;
+    height: 16px;
+    margin-left: 5px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+#b_interface-background-url.hidden {
+    display: none;
+}
+
+#b_interface-background-url:hover,
+#b_interface-background-url:focus-visible {
+    color: #fffe;
+}
+
+#b_interface-background-url svg {
+    width: 14px;
+    height: 14px;
+    fill: transparent;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    transition: fill 0.2s;
+}
+
+#b_interface-background-url.in-collection svg {
+    fill: currentColor;
+}
+
+#b_interface-background-url:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+#credit-url-confirm {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 16px;
+    margin-top: 4px;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+#credit-url-confirm.hidden {
+    display: none;
+}
+
+#credit-url-confirm button {
+    box-sizing: border-box;
+    height: 16px;
+    padding: 0 5px;
+    border: 1px solid #fff4;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 14px;
+    cursor: pointer;
+}
+
+#credit-url-confirm button:hover,
+#credit-url-confirm button:focus-visible {
+    border-color: #fffe;
+    color: #fffe;
 }
