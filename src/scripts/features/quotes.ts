@@ -248,7 +248,7 @@ async function tryFetchQuotes(lang: string, type: Quotes['type'], url: string | 
 
 function controlCacheList(list: Quote[], lang: string, type: Quotes['type'], url: Quotes['url']): Quote {
     if (type === 'user') {
-        const randIndex = Math.round(Math.random() * (list.length - 1))
+        const randIndex = Math.floor(Math.random() * list.length)
         storage.local.set({ userQuoteSelection: randIndex })
         return list[randIndex]
     }
