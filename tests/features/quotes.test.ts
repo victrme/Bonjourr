@@ -81,6 +81,28 @@ testQuotes('Enabled user quotes render without a request', async (sync, local, r
     assertEquals(author.textContent, 'Local author')
 })
 
+testQuotes('User quotes are picked evenly when a new quote is needed', async (sync, local) => {
+    sync.quotes.on = true
+    sync.quotes.type = 'user'
+    sync.quotes.frequency = 'tabs'
+    sync.quotes.userlist = 'A, Quote 0\nB, Quote 1\nC, Quote 2\nD, Quote 3'
+
+    const originalRandom = Math.random
+    const counts = [0, 0, 0, 0]
+
+    try {
+        for (let i = 0; i < 8; i++) {
+            Math.random = () => (i + 0.5) / 8
+            await quotes({ sync, local })
+            counts[Number(quote.textContent?.replace('Quote ', ''))]++
+        }
+    } finally {
+        Math.random = originalRandom
+    }
+
+    assertEquals(counts, [2, 2, 2, 2])
+})
+
 testQuotes(
     'Quotes load when enabled without a reload and reuse their cache when re-enabled',
     async (sync, local, requests) => {
